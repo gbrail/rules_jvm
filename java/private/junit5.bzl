@@ -96,10 +96,16 @@ def java_junit5_test(
 
     jvm_flags = junit5_jvm_flags(jvm_flags, include_tags, exclude_tags, include_engines, exclude_engines)
 
-    # Add the agent to prevent `System.exit` from being called
-    jvm_flags = ["-javaagent:$(location %s)=$(location %s)" % (_SYSTEM_EXIT_AGENT, _SYSTEM_EXIT_AGENT)] + jvm_flags
+    tags = kwargs.get("tags", [])
+    use_agent = "no-agent" not in tags
 
-    data = kwargs.pop("data", []) + [_SYSTEM_EXIT_AGENT]
+    if use_agent:
+        # Add the agent to prevent `System.exit` from being called
+        jvm_flags = ["-javaagent:$(location %s)=$(location %s)" % (_SYSTEM_EXIT_AGENT, _SYSTEM_EXIT_AGENT)] + jvm_flags
+
+        data = kwargs.get("data", [])
+        if _SYSTEM_EXIT_AGENT not in data:
+            kwargs["data"] = data + [_SYSTEM_EXIT_AGENT]
 
     java_test(
         name = name,
@@ -107,6 +113,5 @@ def java_junit5_test(
         test_class = clazz,
         runtime_deps = runtime_deps + JUNIT5_RUNTIME_DEPS,
         jvm_flags = jvm_flags,
-        data = data,
         **kwargs
     )
